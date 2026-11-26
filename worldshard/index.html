@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#141914">
+  <meta name="description" content="Worldshard 繁體中文版雙人策略卡牌遊戲。組建牌組、設置地點、搶佔連線。">
+  <title>Worldshard | 戰術卡牌遊戲</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <button class="brand" id="brand" aria-label="Worldshard 主選單"><span class="crest"><i></i></span><span>WORLDSHARD <small>戰術卡牌遊戲</small></span></button>
+    <nav aria-label="遊戲工具">
+      <button class="ghost" data-dialog="decks"><span class="nav-icon" aria-hidden="true">▤</span> 牌組</button>
+      <button class="ghost" data-dialog="rules"><span class="nav-icon ring" aria-hidden="true">?</span> 規則</button>
+      <button class="ghost" id="newgame" hidden>新對局</button>
+    </nav>
+  </header>
+  <main id="app"></main>
+  <dialog id="dialog"></dialog>
+  <div id="announcement" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+</body>
+</html>
