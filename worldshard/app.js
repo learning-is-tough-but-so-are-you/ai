@@ -1,11 +1,11 @@
 import {cards, label, starters} from './cards.js';
-import {coords, playerName, actionNames, validDeck, newGame, setupPlace, guarded, unitPower, total, eligibleReplacement, replace, planAction, chooseOption} from './engine.js';
+import {coords, playerName, actionNames, validDeck, newGame, setupPlace, guarded, unitPower, constructPower, total, eligibleReplacement, replace, planAction, chooseOption} from './engine.js';
 import {mapPlacement, botAction} from './ai.js';
 
 const app = document.getElementById('app');
 const dialog = document.getElementById('dialog');
 const live = document.getElementById('announcement');
-const saveKey = 'worldshard-03-game';
+const saveKey = 'worldshard-04-game';
 const configKey = 'worldshard-03-decks';
 const getStored = (key,fallback) => {
   try{return JSON.parse(localStorage.getItem(key)) ?? fallback;}catch{return fallback;}
@@ -40,10 +40,12 @@ const thinking = () => game && game.mode==='bot' && game.active===1 && game.phas
 const playedRows = [
   ['雙方輪流鋪設地圖','從各自的六張地點牌抽四張，輪流選擇外圍空格。子午石位於中央。'],
   ['每人四張牌，輪流行動','每次打出或棄掉一張牌。打出牌可部署、建造或施法，棄牌可供行軍、使用命令或放棄行動。'],
+  ['戰力、構造物與地點','單位的印刷戰力最高為 8。部分構造物會按卡面提供戰力，另有地點提供免費的佔領者加成或地形效果。地點與構造物命令仍要棄一張牌，每個命令來源每大回合限用一次。'],
   ['大回合末更新佔領','雙方各完成四次行動後，以當時的總戰力結算全圖。戰力較高的一方佔領地點，平手或空地保留原佔領狀態。大回合內沿用已確認的佔領狀態，包括佔領者命令及加成。'],
   ['更新佔領後判勝','佔領一行、一列、一條對角線或全部四角即可獲勝。雙方同時達標則繼續。若對局繼續，清除暫時效果，佔領狀態保留到下一次結算。'],
   ['變動地圖與決戰','每輪四個大回合。首兩輪結束時，雙方各抽一張後備地點，替換一處由自己設置的未佔領地點。第三輪仍未分勝負時，只保留中間一行，佔領其中任意兩地即可取勝。'],
-  ['容量與守護','每方在每格最多放兩個單位及一個構造物。同名棋子的上限等於牌組中該卡的張數。敵方效果無法移動或移除有守護的單位，也無法降低其戰力。'],
+  ['滿位換人','部署、行軍及法術或命令造成的移動，都可以在滿位時換人。行動玩家選擇一個與進場單位同方的原有單位退回備用區，再放入進場單位並結算其餘效果。卡牌指定的目的地限制仍適用。'],
+  ['容量與守護','每方在每格最多放兩個單位及一個構造物。部署須有可用棋子，同名棋子的上限等於牌組中該卡的張數。敵方效果無法移動、移除或換下有守護的單位，也無法降低其戰力。'],
 ];
 function persist(){save(saveKey,game);}
 function resetSelection(){handChoice=null;step=null;activeMode=null;clearedGate=false;}
@@ -94,7 +96,7 @@ function home(){
   const preview=previews.map((id,i)=>'<div class="preview-tile '+theme(id)+' '+(i===4?'preview-core':'')+'">'+
     '<span class="preview-coord">'+coords[i]+'</span><span class="preview-label">'+cards[id].name+'</span></div>').join('');
   return '<section class="home-layout"><div class="intro">'+
-    '<div class="edition"><span></span> 試玩版 0.3</div>'+
+    '<div class="edition"><span></span> 平衡試玩版 0.4</div>'+
     '<h1>Worldshard</h1><p class="intro-subtitle">一張牌，一步棋。</p>'+
     '<p class="intro-copy">和對手共同鋪設九宮格地圖。部署、行軍、搶佔地點，並在大回合結束前守住一條連線或四個角落。</p>'+
     '<div class="home-actions">'+(game?'<button class="primary" data-resume>繼續對局</button>':'')+
@@ -109,11 +111,12 @@ function pieceButton(g,q,options){
   const target=options.some(o=>o.kind==='piece'&&o.id===q.id);
   const unit=c.type==='unit';
   const guard=unit && guarded(g,q);
-  const power=unit?unitPower(g,q):'▦';
-  const title=c.name+' · '+(unit?'戰力 '+power+(guard?' · 守護':''):'構造物')+(q.used?' · 命令已用':'');
+  const support=unit?0:constructPower(g,q.at,q.p);
+  const power=unit?unitPower(g,q):support?'+'+support:'▦';
+  const title=c.name+' · '+(unit?'戰力 '+power+(guard?' · 守護':''):'構造物'+(support?' · '+support+' 戰力':'')+(q.card==='D48' && support?' · 受保護':''))+(q.pinned?' · 受牽制':'')+(q.exposed?' · 守護封鎖':'')+(q.used?' · 命令已用':'');
   return '<button title="'+esc(title)+'" aria-label="'+esc(title+' · '+coords[q.at])+'" class="piece '+playerClass(q.p)+(target?' target':'')+
     (q.used?' used':'')+'" data-piece="'+q.id+'"'+(needsGate()?' disabled':'')+'>'+
-    '<b>'+power+'</b><span>'+esc(c.name)+'</span>'+(guard?'<i title="守護">◈</i>':'')+'</button>';
+    '<b>'+power+'</b><span>'+esc(c.name)+'</span>'+(guard?'<i title="守護">◈</i>':'')+(q.pinned?'<i title="牽制">⊘</i>':'')+(q.exposed?'<i title="守護封鎖">◇</i>':'')+'</button>';
 }
 function boardTile(g,i,options){
   const site=g.board[i];
@@ -153,7 +156,8 @@ function inspect(view){
   const card=cards[site.card], tags=[];
   if(site.builder!==null)tags.push(playerName[site.builder]+'設置');
   if(site.used)tags.push('命令已用');
-  if(site.jam.some(Boolean))tags.push('受干擾');
+  if(site.jam[0])tags.push('碧青方受干擾');
+  if(site.jam[1])tags.push('琥珀方受干擾');
   const pieces=view.pieces.filter(q=>q.at===focus);
   return '<div class="detail-body"><span class="micro-label">地點詳情 · '+coords[focus]+'</span><h3>'+card.name+'</h3>'+
     '<b class="rule-type">'+card.timing+'</b><p>'+esc(card.text)+'</p>'+
@@ -330,7 +334,7 @@ function openDialog(name,mode=null){
   let body='';
   if(name==='decks')body=templateDecks();
   if(name==='builder')body=templateBuilder();
-  if(name==='rules')body='<div class="dialog-heading"><span class="micro-label">試玩版 0.3</span><h2>遊戲規則</h2></div>'+
+  if(name==='rules')body='<div class="dialog-heading"><span class="micro-label">平衡試玩版 0.4</span><h2>遊戲規則</h2></div>'+
     '<div class="rule-list">'+playedRows.map(([name,content])=>'<section><h3>'+name+'</h3><p>'+content+'</p></section>').join('')+'</div>';
   if(name==='restart')body='<div class="dialog-heading"><h2>開始新對局？</h2><p>新對局會取代目前的進度。</p></div>'+
     '<div class="home-actions">'+(mode?'<button class="primary" data-restart="'+mode+'">開始新對局</button>':
