@@ -221,6 +221,8 @@ dialog[data-view="builder"] {width:min(870px,calc(100% - 26px));}
 .deck-file input {display:block;width:min(250px,100%);font-size:.84rem;}
 .qty {display:flex;align-items:center;gap:6px;}
 .qty button {min-height:36px;min-width:36px;padding:0;}
+.rules-tutorial {margin:0 0 16px;}
+.rules-tutorial video {display:block;width:100%;aspect-ratio:16/9;margin-top:8px;border-radius:8px;background:#090e0b;}
 .rule-list section {border-top:1px solid var(--line);padding:8px 0;}
 @media (max-width:1000px) {
   .home-layout {gap:2.2rem;}

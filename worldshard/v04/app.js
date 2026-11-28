@@ -4,6 +4,9 @@ import {mapPlacement, botAction} from './ai.js';
 
 const app = document.getElementById('app');
 const dialog = document.getElementById('dialog');
+const tutorialVideo = new URL('./worldshard-tutorial-zh-hk.mp4', import.meta.url).href;
+const tutorialPoster = new URL('./worldshard-tutorial-poster.jpg', import.meta.url).href;
+dialog.addEventListener('close',()=>dialog.querySelector('video')?.pause());
 const live = document.getElementById('announcement');
 const saveKey = 'worldshard-04-game';
 const configKey = 'worldshard-03-decks';
@@ -423,6 +426,9 @@ function openDialog(name){
   if(name==='builder')body=templateBuilder();
   if(name==='import' || name==='export')body=templateTransfer(name==='export');
   if(name==='rules')body='<div class="dialog-heading"><span class="micro-label">平衡試玩版 0.4 · 佈防更新</span><h2>遊戲規則</h2></div>'+
+    '<section class="rules-tutorial"><h3>遊戲教學影片</h3>'+
+    '<video controls playsinline preload="none" aria-label="Worldshard 0.4 中文遊戲教學" poster="'+tutorialPoster+'" src="'+tutorialVideo+'">'+
+    '你的瀏覽器未能播放影片。<a href="'+tutorialVideo+'">開啟教學影片</a></video></section>'+
     '<div class="rule-list">'+playedRows.map(([name,content])=>'<section><h3>'+name+'</h3><p>'+content+'</p></section>').join('')+'</div>';
   dialog.innerHTML='<button class="close ghost" data-close aria-label="關閉">×</button>'+body;
   dialog.querySelector('.dialog-heading h2').id='dialog-title';
